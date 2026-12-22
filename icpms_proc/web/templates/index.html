@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Projects — icpms_proc{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Upload &amp; Setup Project</h2>
+  <form method="post" action="{{ url_for('icpms.upload_project') }}" enctype="multipart/form-data">
+    <div class="form-grid">
+      <div><label>Project ID<input name="project_id" placeholder="e.g. 27-028" required></label></div>
+      <div>
+        <label>Prep Workflow
+          <select name="prep_workflow">
+            <option value="DirectLiquid">DirectLiquid</option>
+            <option value="GravimetricDigest">GravimetricDigest</option>
+            <option value="VolumetricDilution">VolumetricDilution</option>
+            <option value="SerialDilution">SerialDilution</option>
+            <option value="MoistureCorrection">MoistureCorrection</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Target Unit
+          <select name="target_unit">
+            <option value="auto" selected>auto (Adaptive SI)</option>
+            <option value="ng/mL">ng/mL</option>
+            <option value="µg/mL">µg/mL</option>
+            <option value="mg/mL">mg/mL</option>
+            <option value="ng/g">ng/g</option>
+            <option value="µg/g">µg/g</option>
+            <option value="wt%">wt%</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Calibration Stocks (multi-select)
+          <select name="stock_ids" multiple size="4">
+            <option value="IV-ICPMS-71A" selected>IV-ICPMS-71A</option>
+            <option value="IV-ICPMS-71B">IV-ICPMS-71B</option>
+            <option value="IV-ICPMS-71C">IV-ICPMS-71C</option>
+            <option value="IV-ICPMS-71D">IV-ICPMS-71D</option>
+            <option value="MSLI-10PPM">MSLI-10PPM</option>
+            <option value="CMS-1">CMS-1</option>
+            <option value="MSHG10PPM">MSHG10PPM</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>35-Rule Rounding Mode
+          <select name="sigfig_rounding">
+            <option value="ROUND_HALF_UP">ROUND_HALF_UP (default)</option>
+            <option value="ROUND_UP">ROUND_UP (conservative)</option>
+          </select>
+        </label>
+      </div>
+      <div><label>Coverage Factor k<input name="k_factor" type="number" step="0.1" value="2.0"></label></div>
+      <div><label>QC Profile<input name="qc_profile_name" value="TAMU-EAL-Default"></label></div>
+    </div>
+    <div class="form-grid" style="margin-top:0.75rem;">
+      <div><label>DataManager .xls (required)<input type="file" name="datamanager_xls" accept=".xls" required></label></div>
+      <div><label>Comprehensive .csv (optional)<input type="file" name="comprehensive_csv" accept=".csv"></label></div>
+      <div><label>Balance .dat (optional)<input type="file" name="balance_dat" accept=".dat"></label></div>
+      <div><label>Conditions.pdf (optional)<input type="file" name="conditions_pdf" accept=".pdf"></label></div>
+      <div><label>QM.pdf (optional)<input type="file" name="qm_pdf" accept=".pdf"></label></div>
+    </div>
+    <div style="margin-top:0.9rem;">
+      <button class="btn" type="submit">Ingest &amp; Run QC</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Projects</h2>
+  {% if projects %}
+  <table>
+    <thead><tr><th>Project ID</th><th>Status</th><th>Prep</th><th>Unit</th><th>Stock</th><th>k</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+      {% for p in projects %}
+      <tr>
+        <td><strong>{{ p.project_id }}</strong></td>
+        <td><span class="badge {{ 'badge-pass' if p.status == 'approved' else 'badge-info' }}">{{ p.status }}</span></td>
+        <td>{{ p.prep_workflow }}</td>
+        <td>{{ p.target_unit }}</td>
+        <td>{{ p.stock_id }}</td>
+        <td>{{ p.k_factor }}</td>
+        <td>{{ p.created_at[:19] }}</td>
+        <td><a class="btn btn-secondary" href="{{ url_for('icpms.project_detail', project_id=p.project_id) }}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No projects uploaded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

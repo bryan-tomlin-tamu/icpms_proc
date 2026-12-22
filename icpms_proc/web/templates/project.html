@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_id }} — QC Review{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a href="{{ url_for('icpms.project_detail', project_id=project.project_id) }}">QC Review</a>
+  <a href="{{ url_for('icpms.project_modes', project_id=project.project_id) }}">Gas-Mode Selection</a>
+  <a href="{{ url_for('icpms.project_units', project_id=project.project_id) }}">Reporting Units</a>
+  <a href="{{ url_for('icpms.project_diagnostics', project_id=project.project_id) }}">High-RSD Diagnostics</a>
+  <a href="{{ url_for('icpms.project_audit', project_id=project.project_id) }}">Audit &amp; Approval</a>
+  <a class="btn" style="float:right;" href="{{ url_for('icpms.download_bundle', project_id=project.project_id) }}">Download Bundle (.zip)</a>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="label">PASS</div><div class="val" style="color:var(--pass);">{{ counts.PASS }}</div></div>
+  <div class="kpi"><div class="label">WARN</div><div class="val" style="color:var(--warn);">{{ counts.WARN }}</div></div>
+  <div class="kpi"><div class="label">FAIL</div><div class="val" style="color:var(--fail);">{{ counts.FAIL }}</div></div>
+  <div class="kpi"><div class="label">MISSING_QC</div><div class="val">{{ counts.MISSING_QC }}</div></div>
+  <div class="kpi"><div class="label">PULSE_SATURATED</div><div class="val">{{ counts.PULSE_SATURATED }}</div></div>
+  <div class="kpi"><div class="label">BLANK_CPS_CHECK</div><div class="val">{{ counts.BLANK_CPS_FAIL }} / {{ counts.BLANK_CPS_CHECK }}</div></div>
+  <div class="kpi"><div class="label">LOW_CAL_SB_RATIO</div><div class="val">{{ counts.LOW_CAL_SB_WARN }} / {{ counts.LOW_CAL_SB_RATIO }}</div></div>
+</div>
+
+<div class="card">
+  <h2>QC Findings — {{ project.project_id }}</h2>
+  <form method="get" style="display:flex; gap:0.6rem; margin-bottom:0.8rem; max-width:480px;">
+    <select name="severity">
+      <option value="">All severities</option>
+      {% for s in ["PASS", "WARN", "FAIL", "INFO"] %}
+      <option value="{{ s }}" {{ 'selected' if sev_filter == s else '' }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <input name="rule" placeholder="Filter rule (e.g. BLANK_CPS_CHECK)" value="{{ rule_filter }}">
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <table>
+    <thead><tr><th>Rule</th><th>Severity</th><th>Sample</th><th>Analyte</th><th>Value</th><th>Limit</th><th>Message</th></tr></thead>
+    <tbody>
+      {% for f in findings %}
+      <tr>
+        <td><code>{{ f.rule }}</code></td>
+        <td><span class="badge badge-{{ f.severity|lower }}">{{ f.severity }}</span></td>
+        <td>{{ f.sample_id }}</td>
+        <td>{{ f.analyte }}</td>
+        <td>{{ "%.4g"|format(f.measured_value) if f.measured_value is not none else "-" }}</td>
+        <td>{{ f.limit_text }}</td>
+        <td>{{ f.message }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

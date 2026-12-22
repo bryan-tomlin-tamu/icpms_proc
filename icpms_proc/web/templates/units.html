@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_id }} — Reporting Units{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a href="{{ url_for('icpms.project_detail', project_id=project.project_id) }}">QC Review</a>
+  <a href="{{ url_for('icpms.project_modes', project_id=project.project_id) }}">Gas-Mode Selection</a>
+  <a href="{{ url_for('icpms.project_units', project_id=project.project_id) }}">Reporting Units</a>
+  <a href="{{ url_for('icpms.project_diagnostics', project_id=project.project_id) }}">High-RSD Diagnostics</a>
+  <a href="{{ url_for('icpms.project_audit', project_id=project.project_id) }}">Audit &amp; Approval</a>
+</div>
+
+<div class="card">
+  <h2>Global Unit Override — {{ project.project_id }}</h2>
+  <p>Current global mode: <code>{{ project.global_unit_override or 'auto' }}</code></p>
+  <form method="post">
+    <input type="hidden" name="scope" value="global">
+    <div class="form-grid">
+      <div>
+        <label>Global Unit
+          <select name="new_unit">
+            <option value="auto">auto (Adaptive SI majority vote)</option>
+            <option value="pg/mL">pg/mL</option>
+            <option value="ng/mL">ng/mL</option>
+            <option value="µg/mL">µg/mL</option>
+            <option value="mg/mL">mg/mL</option>
+            <option value="pg/g">pg/g</option>
+            <option value="ng/g">ng/g</option>
+            <option value="µg/g">µg/g</option>
+            <option value="mg/g">mg/g</option>
+            <option value="wt%">wt%</option>
+          </select>
+        </label>
+      </div>
+      <div><label>Analyst Name<input name="analyst" required></label></div>
+      <div><label>Reason (audit log)<input name="reason" required></label></div>
+    </div>
+    <button class="btn" type="submit" style="margin-top:0.6rem;">Apply Global Unit Override</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Per-Analyte Selected Units</h2>
+  <table>
+    <thead><tr><th>Element</th><th>Selected Unit</th><th>Source</th><th>Rationale</th><th>Override</th></tr></thead>
+    <tbody>
+      {% for sym, sel in unit_selections.items() %}
+      <tr>
+        <td><strong>{{ sym }}</strong></td>
+        <td><code>{{ sel.unit }}</code></td>
+        <td><span class="badge {{ 'badge-warn' if 'override' in sel.source else 'badge-info' }}">{{ sel.source }}</span></td>
+        <td>{{ sel.reason }}</td>
+        <td>
+          <form method="post" style="display:flex; gap:0.25rem;">
+            <input type="hidden" name="scope" value="{{ sym }}">
+            <select name="new_unit" style="width:90px;">
+              <option value="auto">auto</option>
+              <option value="pg/mL">pg/mL</option>
+              <option value="ng/mL">ng/mL</option>
+              <option value="µg/mL">µg/mL</option>
+              <option value="mg/mL">mg/mL</option>
+              <option value="pg/g">pg/g</option>
+              <option value="ng/g">ng/g</option>
+              <option value="µg/g">µg/g</option>
+              <option value="mg/g">mg/g</option>
+              <option value="wt%">wt%</option>
+            </select>
+            <input name="analyst" placeholder="Analyst" required style="width:90px;">
+            <input name="reason" placeholder="Reason" required style="width:110px;">
+            <button class="btn btn-secondary" type="submit">Set</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

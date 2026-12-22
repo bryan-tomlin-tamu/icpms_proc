@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_id }} — Audit Trail &amp; Approval{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a href="{{ url_for('icpms.project_detail', project_id=project.project_id) }}">QC Review</a>
+  <a href="{{ url_for('icpms.project_modes', project_id=project.project_id) }}">Gas-Mode Selection</a>
+  <a href="{{ url_for('icpms.project_diagnostics', project_id=project.project_id) }}">High-RSD Diagnostics</a>
+  <a href="{{ url_for('icpms.project_audit', project_id=project.project_id) }}">Audit &amp; Approval</a>
+  <a class="btn" style="float:right;" href="{{ url_for('icpms.download_bundle', project_id=project.project_id) }}">Download Bundle (.zip)</a>
+</div>
+
+<div class="card">
+  <h2>Project Approval — {{ project.project_id }}</h2>
+  <p>Status: <span class="badge {{ 'badge-pass' if project.status == 'approved' else 'badge-info' }}">{{ project.status }}</span>
+    {% if project.approved_by %} by <strong>{{ project.approved_by }}</strong> ({{ project.approved_at[:19] }}){% endif %}
+  </p>
+  <form method="post">
+    <div class="form-grid">
+      <div><label>Approving Analyst<input name="analyst" required></label></div>
+      <div><label>Approval Notes<input name="notes" placeholder="Optional review notes"></label></div>
+    </div>
+    <button class="btn" type="submit" style="margin-top:0.6rem;">Approve Project</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Append-Only Audit Trail
+    <span class="badge {{ 'badge-pass' if chain_valid else 'badge-fail' }}">
+      SHA-256 Chain: {{ 'VALID' if chain_valid else 'BROKEN' }}
+    </span>
+  </h3>
+  <table>
+    <thead><tr><th>#</th><th>Timestamp (UTC)</th><th>Analyst</th><th>Action</th><th>Target</th><th>Old → New</th><th>Reason</th><th>Hash</th></tr></thead>
+    <tbody>
+      {% for e in audit_log.entries %}
+      <tr>
+        <td>{{ e.sequence }}</td>
+        <td>{{ e.timestamp[:19] }}</td>
+        <td>{{ e.analyst }}</td>
+        <td><code>{{ e.action }}</code></td>
+        <td>{{ e.target }}</td>
+        <td>{{ e.old_value }} → {{ e.new_value }}</td>
+        <td>{{ e.reason }}</td>
+        <td><code>{{ e.entry_hash[:10] }}…</code></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_id }} — High-RSD Diagnostics{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a href="{{ url_for('icpms.project_detail', project_id=project.project_id) }}">QC Review</a>
+  <a href="{{ url_for('icpms.project_modes', project_id=project.project_id) }}">Gas-Mode Selection</a>
+  <a href="{{ url_for('icpms.project_units', project_id=project.project_id) }}">Reporting Units</a>
+  <a href="{{ url_for('icpms.project_diagnostics', project_id=project.project_id) }}">High-RSD Diagnostics</a>
+  <a href="{{ url_for('icpms.project_audit', project_id=project.project_id) }}">Audit &amp; Approval</a>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="label">Actionable (FAIL)</div><div class="val" style="color:var(--fail);">{{ summary.actionable_count }}</div></div>
+  <div class="kpi"><div class="label">Warnings (WARN)</div><div class="val" style="color:var(--warn);">{{ summary.warn_count }}</div></div>
+  <div class="kpi"><div class="label">Expected Low-Level (INFO)</div><div class="val">{{ summary.info_low_level_count }}</div></div>
+  <div class="kpi"><div class="label">Total Flagged</div><div class="val">{{ summary.total_count }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Actionable &amp; Warning High-RSD Findings (Threshold ≥ {{ threshold|int }}%)</h2>
+  {% if not diagnostics %}
+  <p>No high-RSD replicate matches found (upload Comprehensive <code>.csv</code> to enable per-replicate diagnostics).</p>
+  {% elif not primary_diagnostics %}
+  <p>No actionable (<code>QUANTIFIED_HIGH_RSD</code>) or warning findings at threshold ≥ {{ threshold|int }}%. All {{ summary.info_low_level_count }} flagged entries are expected low-level/blank counting noise (see collapsible section below).</p>
+  {% else %}
+  <table>
+    <thead><tr><th>Tier / Severity</th><th>Sample</th><th>Analyte</th><th>Conc / RL</th><th>DM RSD %</th><th>CSV Values</th><th>Grubbs</th><th>Dixon Q</th><th>What-If Mean</th><th>Reason &amp; Warnings</th><th>Decision</th></tr></thead>
+    <tbody>
+      {% for d in primary_diagnostics %}
+      <tr>
+        <td>
+          <span class="badge badge-{{ d.severity|lower }}">{{ d.severity }}</span><br>
+          <small><code>{{ d.tier }}</code></small>
+        </td>
+        <td>{{ d.sample_id }}<br><small>{{ d.qc_type }}</small></td>
+        <td>{{ d.analyte }}</td>
+        <td>{% if d.conc_vs_rl is not none %}{{ "%.2f"|format(d.conc_vs_rl) }}×{% else %}-{% endif %}</td>
+        <td>{{ "%.1f"|format(d.dm_conc_rsd_pct) }}%</td>
+        <td><code>{{ d.values }}</code></td>
+        <td>{% if d.grubbs %}{{ 'OUTLIER' if d.grubbs.is_outlier else 'ok' }} (G={{ "%.2f"|format(d.grubbs.statistic) }}){% else %}-{% endif %}</td>
+        <td>{% if d.dixon_q %}{{ 'OUTLIER' if d.dixon_q.is_outlier else 'ok' }} (Q={{ "%.2f"|format(d.dixon_q.statistic) }}){% else %}-{% endif %}</td>
+        <td>{% if d.recalc_mean is not none %}{{ "%.4g"|format(d.recalc_mean) }} (Δ {{ "%.1f"|format(d.delta_pct or 0) }}%){% else %}-{% endif %}</td>
+        <td>
+          <small>{{ d.tier_reason }}</small>
+          {% if d.low_precision_csv %}<br><span class="badge badge-warn">LOW_PRECISION_CSV</span>{% endif %}
+        </td>
+        <td>
+          <form method="post" style="display:flex; gap:0.25rem;">
+            <input type="hidden" name="sample_id" value="{{ d.sample_id }}">
+            <input type="hidden" name="analyte" value="{{ d.analyte }}">
+            <input name="analyst" placeholder="Analyst" required style="width:90px;">
+            <input name="reason" placeholder="Reason" required style="width:120px;">
+            <select name="decision" style="width:90px;">
+              <option value="kept">Keep</option>
+              <option value="excluded">Exclude</option>
+            </select>
+            <button class="btn btn-secondary" type="submit">Log</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+{% if info_diagnostics %}
+<div class="card">
+  <details>
+    <summary style="cursor:pointer; font-weight:600;">Expected Low-Level / Blank Noise (INFO — {{ info_diagnostics|length }} preserved for audit traceability)</summary>
+    <table style="margin-top:0.8rem;">
+      <thead><tr><th>Tier</th><th>Sample (Type)</th><th>Analyte</th><th>Conc / RL</th><th>DM RSD %</th><th>CSV Values</th><th>Audit Reason</th></tr></thead>
+      <tbody>
+        {% for d in info_diagnostics %}
+        <tr>
+          <td><span class="badge badge-info">{{ d.severity }}</span> <small><code>{{ d.tier }}</code></small></td>
+          <td>{{ d.sample_id }} ({{ d.qc_type }})</td>
+          <td>{{ d.analyte }}</td>
+          <td>{% if d.conc_vs_rl is not none %}{{ "%.2f"|format(d.conc_vs_rl) }}×{% else %}-{% endif %}</td>
+          <td>{{ "%.1f"|format(d.dm_conc_rsd_pct) }}%</td>
+          <td><code>{{ d.values }}</code></td>
+          <td><small>{{ d.tier_reason }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</div>
+{% endif %}
+{% endblock %}

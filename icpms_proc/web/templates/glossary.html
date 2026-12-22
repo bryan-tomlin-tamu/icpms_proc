@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Glossary — icpms_proc{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>ICP-MS &amp; Audit Glossary</h2>
+  <p style="color:var(--slate); margin-top:0.2rem;">
+    Reference definitions for QC labels, rule codes, high-RSD diagnostic tiers, instrument modes,
+    uncertainty/rounding symbols, and audit actions ({{ total_count }} terms).
+  </p>
+
+  <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; margin:0.9rem 0;">
+    <input
+      id="glossary-search"
+      type="search"
+      placeholder="Search term, code, or definition (e.g. BLANK_CPS_CHECK, KED, 35-Rule)..."
+      style="max-width:460px;"
+      oninput="filterGlossary()"
+    >
+    <span id="glossary-count" style="font-size:0.85rem; color:var(--slate);">
+      Showing {{ total_count }} of {{ total_count }} terms
+    </span>
+  </div>
+
+  <div class="tabs" id="glossary-tabs" style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+    <a href="#" data-cat="ALL" class="glossary-tab active" onclick="selectCategory(event, 'ALL')">All ({{ total_count }})</a>
+    {% for cat, items in grouped.items() %}
+    <a href="#" data-cat="{{ cat }}" class="glossary-tab" onclick="selectCategory(event, '{{ cat }}')">{{ cat }} ({{ items|length }})</a>
+    {% endfor %}
+  </div>
+
+  <div id="glossary-container">
+    {% for cat, items in grouped.items() %}
+    <section class="glossary-section" data-cat="{{ cat }}" style="margin-bottom:1.2rem;">
+      <h3 style="color:var(--navy); margin-bottom:0.5rem;">{{ cat }}</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:190px;">Code / Symbol</th>
+            <th style="width:230px;">Term</th>
+            <th>Definition</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in items %}
+          <tr class="glossary-row" data-cat="{{ cat }}" data-search="{{ (entry.code ~ ' ' ~ entry.term ~ ' ' ~ entry.definition ~ ' ' ~ entry.category)|lower }}">
+            <td><code>{{ entry.code }}</code></td>
+            <td><strong>{{ entry.term }}</strong></td>
+            <td>
+              {{ entry.definition }}
+              {% if entry.see_also %}
+              <div style="margin-top:0.2rem; font-size:0.8rem; color:var(--slate);">
+                See also: {% for ref in entry.see_also %}<code>{{ ref }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  let activeCategory = 'ALL';
+
+  function selectCategory(ev, cat) {
+    ev.preventDefault();
+    activeCategory = cat;
+    document.querySelectorAll('.glossary-tab').forEach(a => {
+      a.style.textDecoration = (a.dataset.cat === cat) ? 'underline' : 'none';
+      a.style.opacity = (a.dataset.cat === cat) ? '1' : '0.72';
+    });
+    filterGlossary();
+  }
+
+  function filterGlossary() {
+    const q = (document.getElementById('glossary-search').value || '').trim().toLowerCase();
+    let visible = 0;
+    let total = 0;
+
+    document.querySelectorAll('.glossary-section').forEach(sec => {
+      let secVisible = 0;
+      sec.querySelectorAll('.glossary-row').forEach(row => {
+        total++;
+        const catOk = (activeCategory === 'ALL') || (row.dataset.cat === activeCategory);
+        const queryOk = !q || row.dataset.search.includes(q);
+        const show = catOk && queryOk;
+        row.style.display = show ? '' : 'none';
+        if (show) {
+          visible++;
+          secVisible++;
+        }
+      });
+      sec.style.display = secVisible > 0 ? '' : 'none';
+    });
+
+    document.getElementById('glossary-count').textContent = `Showing ${visible} of ${total} terms`;
+  }
+</script>
+{% endblock %}

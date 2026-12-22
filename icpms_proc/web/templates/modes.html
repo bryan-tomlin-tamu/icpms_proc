@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_id }} — Gas-Mode Selection{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a href="{{ url_for('icpms.project_detail', project_id=project.project_id) }}">QC Review</a>
+  <a href="{{ url_for('icpms.project_modes', project_id=project.project_id) }}">Gas-Mode Selection</a>
+  <a href="{{ url_for('icpms.project_diagnostics', project_id=project.project_id) }}">High-RSD Diagnostics</a>
+  <a href="{{ url_for('icpms.project_audit', project_id=project.project_id) }}">Audit &amp; Approval</a>
+</div>
+
+{% if not selections %}
+<div class="card"><p>No duplicate gas-mode analytes detected in this run.</p></div>
+{% endif %}
+
+{% for key, sel in selections.items() %}
+<div class="card">
+  <h2>{{ key }} — Selected: <code>{{ sel.selected }}</code></h2>
+  <p>{{ sel.reason }}</p>
+  <table>
+    <thead><tr><th>Candidate</th><th>Mode</th><th>Total Score</th><th>Warmup CPS</th><th>PQL (ng/mL)</th><th>Sat (S)</th><th>R²</th><th>IS RSD %</th></tr></thead>
+    <tbody>
+      {% for c in sel.candidates %}
+      <tr>
+        <td><strong>{{ c.analyte_name }}</strong> {% if c.analyte_name == sel.selected %}<span class="badge badge-pass">SELECTED</span>{% endif %}</td>
+        <td>{{ c.gas_mode.value }}</td>
+        <td>{{ "%.2f"|format(c.total_score) }}</td>
+        <td>{{ "%.2f"|format(c.warmup_mean_cps) if c.warmup_mean_cps is not none else "-" }}</td>
+        <td>{{ "%.4f"|format(c.pql_ng_ml) if c.pql_ng_ml is not none else "-" }}</td>
+        <td>{{ c.saturation_count }}</td>
+        <td>{{ "%.6f"|format(c.r_squared) if c.r_squared is not none else "-" }}</td>
+        <td>{{ "%.2f"|format(c.is_rsd_pct) if c.is_rsd_pct is not none else "-" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" style="margin-top:0.9rem;">
+    <input type="hidden" name="element_isotope" value="{{ key }}">
+    <input type="hidden" name="old_mode" value="{{ sel.selected }}">
+    <div class="form-grid">
+      <div>
+        <label>Override Mode
+          <select name="new_mode">
+            {% for c in sel.candidates %}
+            <option value="{{ c.analyte_name }}">{{ c.analyte_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div><label>Analyst Name<input name="analyst" required></label></div>
+      <div><label>Reason (audit log)<input name="reason" required></label></div>
+    </div>
+    <button class="btn" type="submit" style="margin-top:0.6rem;">Log Manual Mode Override</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

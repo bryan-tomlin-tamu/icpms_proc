@@ -1,0 +1,2 @@
+[console_scripts]
+icpms-proc-web = icpms_proc.web.__main__:main

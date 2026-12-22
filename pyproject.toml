@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "icpms_proc"
+version = "0.6.2"
+description = "Audit-ready ICP-MS data processing library and local Flask review UI for PerkinElmer NexION 300D / Syngistix v3.4 exports"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "xlrd>=2.0.1",
+    "openpyxl>=3.1.0",
+    "pypdf>=4.0.0",
+    "reportlab>=4.0.0",
+]
+
+[project.optional-dependencies]
+web = [
+    "flask>=3.0.0",
+]
+dev = [
+    "pytest>=7.0",
+    "flask>=3.0.0",
+]
+
+[project.scripts]
+icpms-proc-web = "icpms_proc.web.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["icpms_proc*"]
+
+[tool.setuptools.package-data]
+icpms_proc = ["web/templates/*.html", "web/static/*.css"]
