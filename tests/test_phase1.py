@@ -43,7 +43,7 @@ def _find_fixtures_root() -> Path:
     if env:
         return Path(env)
     # Default relative path inside the workspace sandbox
-    candidate = Path(__file__).resolve().parent.parent.parent / "fixtures"
+    candidate = Path(__file__).resolve().parent.parent / "fixtures"
     if candidate.exists():
         return candidate
     raise FileNotFoundError(

@@ -4,10 +4,12 @@
 <div class="tabs">
   <a href="{{ url_for('icpms.project_detail', project_id=project.project_id) }}">QC Review</a>
   <a href="{{ url_for('icpms.project_modes', project_id=project.project_id) }}">Gas-Mode Selection</a>
+  <a href="{{ url_for('icpms.project_units', project_id=project.project_id) }}">Reporting Units</a>
   <a href="{{ url_for('icpms.project_diagnostics', project_id=project.project_id) }}">High-RSD Diagnostics</a>
   <a href="{{ url_for('icpms.project_audit', project_id=project.project_id) }}">Audit &amp; Approval</a>
   <a class="btn" style="float:right;" href="{{ url_for('icpms.download_bundle', project_id=project.project_id) }}">Download Bundle (.zip)</a>
 </div>
+
 
 <div class="card">
   <h2>Project Approval — {{ project.project_id }}</h2>
